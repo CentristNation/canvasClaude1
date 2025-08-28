@@ -292,8 +292,8 @@
         /* Progress Buttons */
         .progress-buttons {
             position: fixed;
-            bottom: 20px;
-            left: 20px;
+            bottom: 100px;
+            right: 20px;
             z-index: 1000;
             display: flex;
             flex-direction: column;
@@ -316,8 +316,8 @@
             }
             
             .progress-buttons {
-                bottom: 10px;
-                left: 10px;
+                bottom: 80px;
+                right: 10px;
             }
             
             .progress-buttons .btn {
@@ -1188,6 +1188,212 @@
             }
         });
 
+        // Generate demo voter data within 1 mile radius with realistic geographic clustering
+        function generateDemoData() {
+            votersData = [];
+            filteredVoters = [];
+            markers = {};
+            
+            const centerLat = 33.17854842488629;
+            const centerLng = -96.78402904191564;
+            const maxDistanceKm = 1.609; // 1 mile in km
+            
+            // Geographic hierarchy: City > Zip > Precinct > Subdivision > Street Name > Address
+            const cities = ['Frisco', 'Plano', 'McKinney'];
+            
+            const geographicData = {
+                'Frisco': {
+                    zips: {
+                        '75034': {
+                            precincts: {
+                                'P001': {
+                                    subdivisions: ['Stonebriar', 'Preston Creek', 'Meadows at Frisco'],
+                                    center: { lat: 33.17854, lng: -96.78402 }
+                                },
+                                'P002': {
+                                    subdivisions: ['Willow Park', 'Chapel Creek', 'Preston Ridge'],
+                                    center: { lat: 33.18200, lng: -96.78800 }
+                                }
+                            }
+                        },
+                        '75035': {
+                            precincts: {
+                                'P003': {
+                                    subdivisions: ['Centennial', 'Lakes of Frisco', 'Starwood'],
+                                    center: { lat: 33.17400, lng: -96.77900 }
+                                }
+                            }
+                        }
+                    }
+                },
+                'Plano': {
+                    zips: {
+                        '75023': {
+                            precincts: {
+                                'P004': {
+                                    subdivisions: ['Willow Bend', 'Gleneagles', 'West Plano'],
+                                    center: { lat: 33.18500, lng: -96.79200 }
+                                }
+                            }
+                        }
+                    }
+                },
+                'McKinney': {
+                    zips: {
+                        '75070': {
+                            precincts: {
+                                'P005': {
+                                    subdivisions: ['Craig Ranch', 'Adriatica', 'McKinney Ranch'],
+                                    center: { lat: 33.19200, lng: -96.78000 }
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+
+            const streetNames = [
+                'Stonebriar', 'Preston', 'Legacy', 'Eldorado', 'Main', 'Coit', 'Ohio',
+                'Independence', 'Lebanon', 'Teel', 'Hillcrest', 'Dallas', 'Rolater',
+                'Louisiana', 'Ridge', 'Parkwood', 'Maple', 'Virginia', 'Tennessee',
+                'Warren', 'Chapel', 'Meadow', 'Willow', 'Creek', 'Park', 'Grove'
+            ];
+
+            const streetTypes = ['Dr', 'St', 'Ave', 'Ln', 'Pkwy', 'Blvd', 'Ct', 'Way'];
+            const firstNames = [
+                'James', 'Mary', 'John', 'Patricia', 'Robert', 'Jennifer', 'Michael', 'Linda',
+                'William', 'Elizabeth', 'David', 'Barbara', 'Richard', 'Susan', 'Joseph', 'Jessica',
+                'Thomas', 'Sarah', 'Christopher', 'Karen', 'Charles', 'Nancy', 'Daniel', 'Lisa',
+                'Matthew', 'Betty', 'Anthony', 'Helen', 'Mark', 'Sandra', 'Donald', 'Donna',
+                'Steven', 'Carol', 'Paul', 'Ruth', 'Andrew', 'Sharon', 'Joshua', 'Michelle',
+                'Kenneth', 'Laura', 'Kevin', 'Sarah', 'Brian', 'Kimberly', 'George', 'Deborah',
+                'Edward', 'Dorothy', 'Ronald', 'Lisa', 'Timothy', 'Nancy', 'Jason', 'Karen'
+            ];
+            
+            const lastNames = [
+                'Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Garcia', 'Miller', 'Davis',
+                'Rodriguez', 'Martinez', 'Hernandez', 'Lopez', 'Gonzalez', 'Wilson', 'Anderson', 'Thomas',
+                'Taylor', 'Moore', 'Jackson', 'Martin', 'Lee', 'Perez', 'Thompson', 'White',
+                'Harris', 'Sanchez', 'Clark', 'Ramirez', 'Lewis', 'Robinson', 'Walker', 'Young',
+                'Allen', 'King', 'Wright', 'Scott', 'Torres', 'Nguyen', 'Hill', 'Flores',
+                'Green', 'Adams', 'Nelson', 'Baker', 'Hall', 'Rivera', 'Campbell', 'Mitchell',
+                'Carter', 'Roberts', 'Gomez', 'Phillips', 'Evans', 'Turner', 'Diaz', 'Parker'
+            ];
+
+            const races = [
+                'White', 'White', 'White', 'White', 'White', // Weight White higher for Texas demographics
+                'Hispanic/Latino', 'Hispanic/Latino', 'Hispanic/Latino',
+                'Black/African American', 'Black/African American',
+                'Asian', 'Native American', 'Pacific Islander', 'Mixed Race', 'Other'
+            ];
+
+            const parties = ['Democrat', 'Republican', 'Independent'];
+            const sexes = ['Male', 'Female'];
+
+            let voterIdCounter = 1;
+
+            // Generate 500 voters with realistic clustering
+            for (let i = 0; i < 500; i++) {
+                // Pick random city with weighted distribution (more Frisco)
+                const cityKey = i < 300 ? 'Frisco' : (i < 450 ? 'Plano' : 'McKinney');
+                const city = geographicData[cityKey];
+                const zipKeys = Object.keys(city.zips);
+                const zipKey = zipKeys[Math.floor(Math.random() * zipKeys.length)];
+                const zip = city.zips[zipKey];
+                const precinctKeys = Object.keys(zip.precincts);
+                const precinctKey = precinctKeys[Math.floor(Math.random() * precinctKeys.length)];
+                const precinct = zip.precincts[precinctKey];
+                const subdivision = precinct.subdivisions[Math.floor(Math.random() * precinct.subdivisions.length)];
+
+                // Generate location near precinct center with some clustering
+                const baseLatOffset = (Math.random() - 0.5) * 0.01; // ~0.5 miles radius
+                const baseLngOffset = (Math.random() - 0.5) * 0.01;
+                const clusterLatOffset = (Math.random() - 0.5) * 0.002; // Additional clustering
+                const clusterLngOffset = (Math.random() - 0.5) * 0.002;
+                
+                const lat = precinct.center.lat + baseLatOffset + clusterLatOffset;
+                const lng = precinct.center.lng + baseLngOffset + clusterLngOffset;
+
+                // Ensure within 1 mile of center
+                const distanceFromCenter = calculateDistance(centerLat, centerLng, lat, lng);
+                if (distanceFromCenter > maxDistanceKm) {
+                    i--; // Retry this voter
+                    continue;
+                }
+
+                const firstName = firstNames[Math.floor(Math.random() * firstNames.length)];
+                const lastName = lastNames[Math.floor(Math.random() * lastNames.length)];
+                const streetName = streetNames[Math.floor(Math.random() * streetNames.length)];
+                const streetType = streetTypes[Math.floor(Math.random() * streetTypes.length)];
+                const streetNumber = Math.floor(Math.random() * 9999) + 1;
+                const address = `${streetNumber} ${streetName} ${streetType}`;
+
+                // Generate realistic demographic data
+                const age = Math.floor(Math.random() * 65) + 18; // 18-82 years old
+                const race = races[Math.floor(Math.random() * races.length)];
+                const sex = sexes[Math.floor(Math.random() * sexes.length)];
+                
+                // Party affiliation with some geographic clustering
+                let party;
+                if (cityKey === 'Frisco' || subdivision.includes('Creek') || subdivision.includes('Ranch')) {
+                    // More Republican in certain areas
+                    party = Math.random() < 0.45 ? 'Republican' : (Math.random() < 0.8 ? 'Democrat' : 'Independent');
+                } else {
+                    // More balanced elsewhere
+                    party = parties[Math.floor(Math.random() * parties.length)];
+                }
+
+                // Generate Democratic party score (0-100) with correlation to party
+                let demScore;
+                if (party === 'Democrat') {
+                    demScore = Math.floor(Math.random() * 40) + 60; // 60-100
+                } else if (party === 'Republican') {
+                    demScore = Math.floor(Math.random() * 40) + 1; // 1-40
+                } else {
+                    demScore = Math.floor(Math.random() * 60) + 20; // 20-80
+                }
+
+                // Generate voting history (0-8 general elections)
+                const votingHistory = Math.floor(Math.random() * 9);
+                let votingFrequency;
+                if (votingHistory >= 5) votingFrequency = 'frequent';
+                else if (votingHistory >= 2) votingFrequency = 'occasional';
+                else votingFrequency = 'infrequent';
+
+                votersData.push({
+                    id: voterIdCounter++,
+                    name: `${firstName} ${lastName}`,
+                    address: address,
+                    fullAddress: `${address}, ${cityKey}, TX ${zipKey}`,
+                    city: cityKey,
+                    zip: zipKey,
+                    precinct: precinctKey,
+                    subdivision: subdivision,
+                    streetName: `${streetName} ${streetType}`,
+                    lat: lat,
+                    lng: lng,
+                    party: party,
+                    demScore: demScore,
+                    age: age,
+                    race: race,
+                    sex: sex,
+                    votingHistory: votingHistory,
+                    votingFrequency: votingFrequency,
+                    visited: false,
+                    assignedTo: null,
+                    visitedAt: null,
+                    present: null,
+                    willVote: null,
+                    visitAgain: null,
+                    supportLevel: null,
+                    notes: null,
+                    timeSpentSeconds: 0
+                });
+            }
+
+            console.log(`Generated ${votersData.length} voters`);
+        }
+
         // Save Progress Functions
         function saveProgress() {
             try {
@@ -1282,249 +1488,578 @@
             }
         }
 
-        // Download Progress Report (separate from Complete Turf)
-        function downloadProgressReport() {
-            const visitedVoters = votersData.filter(v => v.visited && v.assignedTo === currentUserId);
-            const assignedVoters = votersData.filter(v => v.assignedTo === currentUserId);
+        // Create demo assignments for testing
+        function createDemoAssignments() {
+            // Assign all voters to current user for demo
+            votersData.forEach(voter => {
+                voter.assignedTo = currentUserId;
+            });
+
+            // Update worker's assigned list
+            const currentWorker = canvassers.find(w => w.id === currentUserId);
+            if (currentWorker) {
+                currentWorker.assignedVoters = votersData.map(v => v.id);
+            }
+
+            updateFieldAssignmentInfo();
+            applyFilters();
             
-            if (visitedVoters.length === 0) {
-                showNotification('No visits completed yet. Complete some visits to generate a progress report.', 'warning');
+            showNotification(`${votersData.length} voters assigned for demo. All voters are now visible.`, 'info');
+        }
+
+        // Initialize Leaflet map
+        function initializeMap() {
+            map = L.map('map').setView([33.17854842488629, -96.78402904191564], 13);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+        }
+
+        // Populate filter dropdowns
+        function populateFilters() {
+            const cities = [...new Set(votersData.map(v => v.city))];
+            const zips = [...new Set(votersData.map(v => v.zip))];
+            const precincts = [...new Set(votersData.map(v => v.precinct))];
+            const subdivisions = [...new Set(votersData.map(v => v.subdivision))];
+            const streets = [...new Set(votersData.map(v => v.streetName))];
+
+            // Populate admin filters
+            populateSelectOptions('cityFilter', cities);
+            populateSelectOptions('zipFilter', zips);
+            populateSelectOptions('precinctFilter', precincts);
+            populateSelectOptions('subdivisionFilter', subdivisions);
+
+            // Populate field filters (same options in modal)
+            populateSelectOptions('fieldCityFilter', cities);
+            populateSelectOptions('fieldZipFilter', zips);
+            populateSelectOptions('fieldPrecinctFilter', precincts);
+            populateSelectOptions('fieldSubdivisionFilter', subdivisions);
+            populateSelectOptions('fieldStreetFilter', streets);
+        }
+
+        function populateSelectOptions(selectId, options) {
+            const select = document.getElementById(selectId);
+            if (!select) return;
+            
+            options.sort().forEach(option => {
+                const optionElement = document.createElement('option');
+                optionElement.value = option;
+                optionElement.textContent = option;
+                select.appendChild(optionElement);
+            });
+        }
+
+        // Apply filters to voter data
+        function applyFilters() {
+            const filters = {
+                city: document.getElementById('cityFilter')?.value || '',
+                zip: document.getElementById('zipFilter')?.value || '',
+                precinct: document.getElementById('precinctFilter')?.value || '',
+                subdivision: document.getElementById('subdivisionFilter')?.value || '',
+                party: document.getElementById('partyFilter')?.value || '',
+                status: document.getElementById('statusFilter')?.value || '',
+                demScore: document.getElementById('demScoreFilter')?.value || '',
+                age: document.getElementById('ageFilter')?.value || ''
+            };
+
+            filteredVoters = votersData.filter(voter => {
+                if (filters.city && voter.city !== filters.city) return false;
+                if (filters.zip && voter.zip !== filters.zip) return false;
+                if (filters.precinct && voter.precinct !== filters.precinct) return false;
+                if (filters.subdivision && voter.subdivision !== filters.subdivision) return false;
+                if (filters.party && voter.party !== filters.party) return false;
+                if (filters.status === 'visited' && !voter.visited) return false;
+                if (filters.status === 'not-visited' && voter.visited) return false;
+                
+                if (filters.demScore) {
+                    if (filters.demScore === 'high' && voter.demScore < 70) return false;
+                    if (filters.demScore === 'medium' && (voter.demScore < 40 || voter.demScore >= 70)) return false;
+                    if (filters.demScore === 'low' && voter.demScore >= 40) return false;
+                }
+                
+                if (filters.age) {
+                    if (filters.age === 'young' && voter.age > 35) return false;
+                    if (filters.age === 'middle' && (voter.age < 36 || voter.age > 55)) return false;
+                    if (filters.age === 'senior' && voter.age < 56) return false;
+                }
+                
+                return true;
+            });
+
+            updateMap();
+            updateVoterList();
+            updateCounts();
+        }
+
+        // Clear all filters
+        function clearFilters() {
+            const filterIds = [
+                'cityFilter', 'zipFilter', 'precinctFilter', 'subdivisionFilter',
+                'partyFilter', 'statusFilter', 'demScoreFilter', 'ageFilter'
+            ];
+            
+            filterIds.forEach(id => {
+                const element = document.getElementById(id);
+                if (element) element.value = '';
+            });
+            
+            applyFilters();
+        }
+
+        // Update map with current filtered voters
+        function updateMap() {
+            // Clear existing markers
+            Object.values(markers).forEach(marker => {
+                map.removeLayer(marker);
+            });
+            markers = {};
+
+            // Add markers for filtered voters
+            filteredVoters.forEach(voter => {
+                const markerColor = getPartyColor(voter.party);
+                const icon = L.divIcon({
+                    className: 'voter-marker',
+                    html: `<div style="background-color: ${markerColor}; width: 12px; height: 12px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 3px rgba(0,0,0,0.3);"></div>`,
+                    iconSize: [16, 16],
+                    iconAnchor: [8, 8]
+                });
+
+                const marker = L.marker([voter.lat, voter.lng], { icon })
+                    .addTo(map)
+                    .bindPopup(`
+                        <strong>${voter.name}</strong><br>
+                        ${voter.address}<br>
+                        Party: ${voter.party}<br>
+                        Dem Score: ${voter.demScore}<br>
+                        Status: ${voter.visited ? 'Visited' : 'Not Visited'}
+                        ${voter.visited ? `<br><small>Visited: ${new Date(voter.visitedAt).toLocaleString()}</small>` : ''}
+                    `);
+
+                markers[voter.id] = marker;
+            });
+
+            // Fit map to show all filtered voters
+            if (filteredVoters.length > 0) {
+                const group = new L.featureGroup(Object.values(markers));
+                map.fitBounds(group.getBounds().pad(0.1));
+            }
+        }
+
+        function getPartyColor(party) {
+            switch (party) {
+                case 'Republican': return '#dc3545';
+                case 'Democrat': return '#007bff';
+                case 'Independent': return '#6c757d';
+                default: return '#28a745';
+            }
+        }
+
+        // Update voter list display
+        function updateVoterList() {
+            const voterList = document.getElementById('voterList');
+            if (!voterList) return;
+
+            voterList.innerHTML = '';
+
+            filteredVoters.slice(0, 50).forEach(voter => { // Show first 50
+                const card = document.createElement('div');
+                card.className = `card voter-card party-${voter.party.toLowerCase()} ${voter.visited ? 'visited' : ''}`;
+                card.onclick = () => selectVoter(voter);
+                
+                card.innerHTML = `
+                    <div class="card-body p-2">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <strong>${voter.name}</strong><br>
+                                <small>${voter.address}</small><br>
+                                <small class="text-muted">${voter.party} | Score: ${voter.demScore}</small>
+                            </div>
+                            <div class="text-end">
+                                ${voter.visited ? 
+                                    '<span class="badge bg-success status-badge">Visited</span>' : 
+                                    '<span class="badge bg-secondary status-badge">Not Visited</span>'
+                                }
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                voterList.appendChild(card);
+            });
+
+            if (filteredVoters.length > 50) {
+                const moreCard = document.createElement('div');
+                moreCard.className = 'card';
+                moreCard.innerHTML = `
+                    <div class="card-body p-2 text-center text-muted">
+                        <small>Showing 50 of ${filteredVoters.length} voters</small>
+                    </div>
+                `;
+                voterList.appendChild(moreCard);
+            }
+        }
+
+        // Update counts display
+        function updateCounts() {
+            const totalVoters = votersData.length;
+            const visitedVoters = votersData.filter(v => v.visited).length;
+            const assignedVoters = votersData.filter(v => v.assignedTo === currentUserId).length;
+            const fieldVisited = votersData.filter(v => v.visited && v.assignedTo === currentUserId).length;
+
+            // Update admin counts
+            document.getElementById('totalVoters').textContent = totalVoters;
+            document.getElementById('visitedCount').textContent = visitedVoters;
+            document.getElementById('listCount').textContent = filteredVoters.length;
+
+            // Update field counts
+            document.getElementById('assignedCount').textContent = assignedVoters;
+            document.getElementById('fieldVisitedCount').textContent = fieldVisited;
+            
+            const fieldProgressPercent = assignedVoters > 0 ? Math.round((fieldVisited / assignedVoters) * 100) : 0;
+            document.getElementById('fieldProgressPercent').textContent = fieldProgressPercent + '%';
+        }
+
+        // Select a voter for interaction
+        function selectVoter(voter) {
+            currentVoter = voter;
+            
+            // Update current assignment display
+            const currentAssignment = document.getElementById('currentAssignment');
+            const currentVoterInfo = document.getElementById('currentVoterInfo');
+            
+            if (currentVoterInfo) {
+                currentVoterInfo.innerHTML = `
+                    <div><strong>${voter.name}</strong></div>
+                    <div>${voter.address}</div>
+                    <div class="small text-light">${voter.party} | Dem Score: ${voter.demScore}</div>
+                `;
+            }
+            
+            if (currentAssignment) {
+                currentAssignment.style.display = 'block';
+            }
+
+            // Center map on selected voter
+            map.setView([voter.lat, voter.lng], 18);
+
+            // Start visit timer
+            visitStartTime = new Date();
+
+            // Check proximity immediately
+            if (canvasserLocation) {
+                checkProximityToCurrentVoter();
+            }
+
+            showNotification(`Selected: ${voter.name}`, 'info');
+        }
+
+        // Field-specific functions
+        function findNearestVoter() {
+            if (!canvasserLocation) {
+                showNotification('Location not available. Enable GPS to find nearest voter.', 'warning');
                 return;
             }
 
-            showNotification('Generating progress report...', 'info');
+            const assignedVoters = votersData.filter(v => v.assignedTo === currentUserId && !v.visited);
+            
+            if (assignedVoters.length === 0) {
+                showNotification('No unvisited voters assigned to you.', 'info');
+                return;
+            }
 
-            try {
-                // Generate both PDF and CSV for current progress
-                generateProgressPDF(visitedVoters, assignedVoters);
-                generateProgressCSV(visitedVoters, assignedVoters);
+            let nearestVoter = null;
+            let minDistance = Infinity;
+
+            assignedVoters.forEach(voter => {
+                const distance = calculateDistance(
+                    canvasserLocation.lat, canvasserLocation.lng,
+                    voter.lat, voter.lng
+                );
                 
-            } catch (error) {
-                console.error('Error generating progress report:', error);
-                showNotification('Error generating progress report. Check console for details.', 'error');
-            }
-        }
-
-        function generateProgressPDF(visitedVoters, assignedVoters) {
-            const { jsPDF } = window.jspdf;
-            const doc = new jsPDF();
-            
-            // Title
-            doc.setFontSize(20);
-            doc.setTextColor(40, 40, 40);
-            doc.text('Canvassing Progress Report', 20, 20);
-            
-            // Progress Summary
-            doc.setFontSize(12);
-            doc.setTextColor(80, 80, 80);
-            doc.text(`Generated: ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()}`, 20, 35);
-            doc.text(`Progress: ${visitedVoters.length} of ${assignedVoters.length} assigned voters (${Math.round((visitedVoters.length/assignedVoters.length)*100)}%)`, 20, 45);
-            doc.text(`Remaining: ${assignedVoters.length - visitedVoters.length} voters`, 20, 55);
-            
-            if (startTrackingTime) {
-                const totalTime = Math.round((new Date() - startTrackingTime) / 60000);
-                doc.text(`Time Active: ${totalTime} minutes`, 20, 65);
-            }
-            
-            // Current session statistics
-            doc.setFontSize(14);
-            doc.setTextColor(40, 40, 40);
-            doc.text('Current Session Summary', 20, 85);
-            
-            // Support Level Progress Chart
-            const supportBreakdown = {};
-            visitedVoters.forEach(voter => {
-                if (voter.supportLevel) {
-                    supportBreakdown[voter.supportLevel] = (supportBreakdown[voter.supportLevel] || 0) + 1;
-                } else {
-                    supportBreakdown['No Response'] = (supportBreakdown['No Response'] || 0) + 1;
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    nearestVoter = voter;
                 }
             });
-            
-            if (Object.keys(supportBreakdown).length > 0) {
-                drawPieChart(doc, supportBreakdown, 110, 95, 25);
-            }
-            
-            // Voting Intention Progress
-            doc.text('Voting Intention Progress', 20, 180);
-            
-            const willVoteYes = visitedVoters.filter(v => v.willVote === true).length;
-            const willVoteNo = visitedVoters.filter(v => v.willVote === false).length;
-            const willVoteUndecided = visitedVoters.length - willVoteYes - willVoteNo;
-            
-            const voteData = {
-                'Will Vote': willVoteYes,
-                'Will Not Vote': willVoteNo,
-                'Undecided': willVoteUndecided
-            };
-            
-            drawBarChart(doc, voteData, 20, 190, 160, 40);
-            
-            // Remaining Work Analysis
-            doc.addPage();
-            doc.text('Remaining Work Analysis', 20, 20);
-            
-            const pendingVoters = assignedVoters.filter(v => !v.visited);
-            const partyBreakdown = {};
-            const demScoreBreakdown = { 'High (70+)': 0, 'Medium (40-69)': 0, 'Low (<40)': 0 };
-            
-            pendingVoters.forEach(voter => {
-                partyBreakdown[voter.party] = (partyBreakdown[voter.party] || 0) + 1;
-                if (voter.demScore >= 70) demScoreBreakdown['High (70+)']++;
-                else if (voter.demScore >= 40) demScoreBreakdown['Medium (40-69)']++;
-                else demScoreBreakdown['Low (<40)']++;
-            });
-            
-            doc.text('Remaining Voters by Party:', 20, 35);
-            drawBarChart(doc, partyBreakdown, 20, 45, 160, 40);
-            
-            doc.text('Remaining Voters by Dem Score:', 20, 110);
-            drawBarChart(doc, demScoreBreakdown, 20, 120, 160, 40);
-            
-            // Save progress PDF
-            const filename = `canvassing-progress-${new Date().toISOString().split('T')[0]}.pdf`;
-            doc.save(filename);
-        }
 
-        function generateProgressCSV(visitedVoters, assignedVoters) {
-            // Generate detailed CSV for current progress
-            const headers = [
-                'Status', 'Voter ID', 'Name', 'Address', 'Party', 'Dem Score', 'Precinct',
-                'Present', 'Will Vote', 'Visit Again', 'Support Level', 'Notes',
-                'Time Spent (seconds)', 'Visit Date', 'Visit Time'
-            ];
-            
-            const rows = [headers.join(',')];
-            
-            // Add completed visits
-            visitedVoters.forEach(voter => {
-                const row = [
-                    'COMPLETED',
-                    voter.id,
-                    `"${voter.name}"`,
-                    `"${voter.address}"`,
-                    voter.party,
-                    voter.demScore,
-                    voter.precinct,
-                    voter.present === true ? 'Yes' : (voter.present === false ? 'No' : 'N/A'),
-                    voter.willVote === true ? 'Yes' : (voter.willVote === false ? 'No' : 'N/A'),
-                    voter.visitAgain === true ? 'Yes' : (voter.visitAgain === false ? 'No' : 'N/A'),
-                    voter.supportLevel || 'N/A',
-                    `"${voter.notes || ''}"`,
-                    voter.timeSpentSeconds || 0,
-                    voter.visitedAt ? new Date(voter.visitedAt).toLocaleDateString() : '',
-                    voter.visitedAt ? new Date(voter.visitedAt).toLocaleTimeString() : ''
-                ];
-                rows.push(row.join(','));
-            });
-            
-            // Add pending visits
-            const pendingVoters = assignedVoters.filter(v => !v.visited);
-            pendingVoters.forEach(voter => {
-                const row = [
-                    'PENDING',
-                    voter.id,
-                    `"${voter.name}"`,
-                    `"${voter.address}"`,
-                    voter.party,
-                    voter.demScore,
-                    voter.precinct,
-                    '', '', '', '', '', '', '', ''
-                ];
-                rows.push(row.join(','));
-            });
-            
-            // Add progress summary
-            rows.push(''); // Empty row
-            rows.push('PROGRESS SUMMARY');
-            rows.push(`Total Assigned,${assignedVoters.length}`);
-            rows.push(`Completed,${visitedVoters.length}`);
-            rows.push(`Pending,${pendingVoters.length}`);
-            rows.push(`Completion Rate,${Math.round((visitedVoters.length/assignedVoters.length)*100)}%`);
-            
-            const csvData = rows.join('\n');
-            const filename = `canvassing-progress-${new Date().toISOString().split('T')[0]}.csv`;
-            downloadCSV(csvData, filename);
-            
-            showNotification(`Progress report generated! ${visitedVoters.length}/${assignedVoters.length} visits completed.`, 'success');
-        }
-
-        // Export raw progress data as JSON
-        function exportProgressData() {
-            try {
-                const progressData = {
-                    timestamp: new Date().toISOString(),
-                    votersData: votersData,
-                    visitLog: visitLog,
-                    canvassers: canvassers,
-                    currentUserId: currentUserId,
-                    locationPath: locationPath,
-                    locationLog: locationLog,
-                    totalPathDistance: totalPathDistance,
-                    startTrackingTime: startTrackingTime,
-                    summary: {
-                        totalAssigned: votersData.filter(v => v.assignedTo === currentUserId).length,
-                        totalCompleted: votersData.filter(v => v.visited && v.assignedTo === currentUserId).length,
-                        completionRate: Math.round((votersData.filter(v => v.visited && v.assignedTo === currentUserId).length / votersData.filter(v => v.assignedTo === currentUserId).length) * 100)
-                    },
-                    version: '1.0'
-                };
-                
-                const jsonData = JSON.stringify(progressData, null, 2);
-                const filename = `canvassing-backup-${new Date().toISOString().split('T')[0]}.json`;
-                downloadFile(jsonData, filename, 'application/json');
-                
-                showNotification('Progress data exported as JSON backup file.', 'success');
-                
-            } catch (error) {
-                console.error('Error exporting progress data:', error);
-                showNotification('Error exporting progress data.', 'error');
+            if (nearestVoter) {
+                selectVoter(nearestVoter);
+                showNotification(`Nearest voter: ${nearestVoter.name} (${Math.round(minDistance * 1000)}m away)`, 'success');
             }
         }
 
-        // Auto-save functionality
-        let autoSaveInterval;
-        
-        function startAutoSave() {
-            // Auto-save every 5 minutes while location tracking is active
-            autoSaveInterval = setInterval(() => {
-                if (isLocationSharingActive) {
-                    saveProgress();
-                    showNotification('Progress auto-saved', 'info', 2000);
-                }
-            }, 5 * 60 * 1000); // 5 minutes
+        // Calculate distance between two points (Haversine formula)
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371; // Radius of the Earth in kilometers
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                    Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
         }
 
-        function stopAutoSave() {
-            if (autoSaveInterval) {
-                clearInterval(autoSaveInterval);
-                autoSaveInterval = null;
+        // Update canvasser marker on map
+        function updateCanvasserMarker() {
+            if (!canvasserLocation) return;
+
+            if (canvasserMarker) {
+                map.removeLayer(canvasserMarker);
             }
+
+            const icon = L.divIcon({
+                className: 'canvasser-marker',
+                html: '<div style="background-color: #28a745; width: 16px; height: 16px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 5px rgba(0,0,0,0.5);"><div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-size: 8px; font-weight: bold;">•</div></div>',
+                iconSize: [22, 22],
+                iconAnchor: [11, 11]
+            });
+
+            canvasserMarker = L.marker([canvasserLocation.lat, canvasserLocation.lng], { icon })
+                .addTo(map)
+                .bindPopup(`
+                    <strong>Your Location</strong><br>
+                    Accuracy: ${Math.round(currentAccuracy)}m<br>
+                    <small>Updated: ${canvasserLocation.timestamp.toLocaleTimeString()}</small>
+                `);
         }
 
-        // Update progress modal stats
-        function updateProgressModalStats() {
+        // Update field assignment info
+        function updateFieldAssignmentInfo() {
             const assignedVoters = votersData.filter(v => v.assignedTo === currentUserId);
             const completedVoters = assignedVoters.filter(v => v.visited);
-            const progressPercent = assignedVoters.length > 0 ? Math.round((completedVoters.length / assignedVoters.length) * 100) : 0;
             
-            document.getElementById('progressModalAssigned').textContent = assignedVoters.length;
-            document.getElementById('progressModalCompleted').textContent = completedVoters.length;
-            document.getElementById('progressModalPercent').textContent = progressPercent + '%';
+            document.getElementById('assignedCount').textContent = assignedVoters.length;
+            document.getElementById('fieldVisitedCount').textContent = completedVoters.length;
             
-            // Show saved progress info if exists
-            const savedProgressInfo = document.getElementById('savedProgressInfo');
-            const lastSavedTime = document.getElementById('lastSavedTime');
-            
-            if (hasSavedProgress()) {
-                const savedData = JSON.parse(localStorage.getItem('canvassing_progress'));
-                const savedTime = new Date(savedData.timestamp);
-                lastSavedTime.textContent = savedTime.toLocaleDateString() + ' ' + savedTime.toLocaleTimeString();
-                savedProgressInfo.style.display = 'block';
-            } else {
-                savedProgressInfo.style.display = 'none';
-            }
+            const progressPercent = assignedVoters.length > 0 ? 
+                Math.round((completedVoters.length / assignedVoters.length) * 100) : 0;
+            document.getElementById('fieldProgressPercent').textContent = progressPercent + '%';
         }
+
+        // Handle form submission
+        document.getElementById('notesForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if (!currentVoter || !locationValidationStatus) {
+                showNotification('You must be within 1000ft of the voter address to complete this visit.', 'error');
+                return;
+            }
+
+            // Get form data
+            const present = document.querySelector('input[name="presentRadio"]:checked')?.value;
+            const willVote = document.querySelector('input[name="voteRadio"]:checked')?.value;
+            const visitAgain = document.querySelector('input[name="visitAgainRadio"]:checked')?.value;
+            const supportLevel = document.getElementById('supportLevel').value;
+            const notes = document.getElementById('voterNotes').value;
+
+            // Calculate time spent
+            const timeSpentSeconds = visitStartTime ? Math.round((new Date() - visitStartTime) / 1000) : 0;
+
+            // Update voter record
+            currentVoter.visited = true;
+            currentVoter.visitedAt = new Date().toISOString();
+            currentVoter.present = present === 'true' ? true : (present === 'false' ? false : null);
+            currentVoter.willVote = willVote === 'true' ? true : (willVote === 'false' ? false : null);
+            currentVoter.visitAgain = visitAgain === 'true' ? true : (visitAgain === 'false' ? false : null);
+            currentVoter.supportLevel = supportLevel;
+            currentVoter.notes = notes;
+            currentVoter.timeSpentSeconds = timeSpentSeconds;
+
+            // Add to visit log
+            visitLog.push({
+                voterId: currentVoter.id,
+                voterName: currentVoter.name,
+                address: currentVoter.address,
+                visitedAt: currentVoter.visitedAt,
+                present: currentVoter.present,
+                willVote: currentVoter.willVote,
+                visitAgain: currentVoter.visitAgain,
+                supportLevel: currentVoter.supportLevel,
+                notes: currentVoter.notes,
+                timeSpentSeconds: timeSpentSeconds,
+                canvasserId: currentUserId,
+                location: {
+                    lat: canvasserLocation.lat,
+                    lng: canvasserLocation.lng,
+                    accuracy: currentAccuracy
+                }
+            });
+
+            // Update canvasser stats
+            const canvasser = canvassers.find(c => c.id === currentUserId);
+            if (canvasser) {
+                canvasser.todayVisits++;
+            }
+
+            // Reset form
+            this.reset();
+            
+            // Hide current assignment
+            document.getElementById('currentAssignment').style.display = 'none';
+            currentVoter = null;
+            visitStartTime = null;
+            
+            // Update displays
+            updateCounts();
+            updateMap();
+            updateVoterList();
+            updateFieldAssignmentInfo();
+
+            // Auto-save progress
+            saveProgress();
+
+            showNotification(`Visit completed! Time spent: ${timeSpentSeconds}s`, 'success');
+        });
+
+        // Dashboard switching
+        function switchToField() {
+            document.body.className = 'field-dashboard';
+            document.getElementById('fieldBtn').className = 'btn btn-sm btn-success';
+            document.getElementById('adminBtn').className = 'btn btn-sm btn-outline-primary';
+            isDashboardField = true;
+            
+            // Reinitialize map for field view
+            setTimeout(() => {
+                map.invalidateSize();
+                if (canvasserLocation) {
+                    map.setView([canvasserLocation.lat, canvasserLocation.lng], 16);
+                }
+            }, 100);
+        }
+
+        function switchToAdmin() {
+            document.body.className = 'admin-dashboard';
+            document.getElementById('adminBtn').className = 'btn btn-sm btn-success';
+            document.getElementById('fieldBtn').className = 'btn btn-sm btn-outline-primary';
+            isDashboardField = false;
+            
+            // Reinitialize map for admin view
+            setTimeout(() => {
+                map.invalidateSize();
+                if (filteredVoters.length > 0) {
+                    const group = new L.featureGroup(Object.values(markers));
+                    map.fitBounds(group.getBounds().pad(0.1));
+                }
+            }, 100);
+            
+            updateCanvasserTracking();
+            generateSummary();
+        }
+
+        // Admin functions
+        function updateCanvasserTracking() {
+            const trackingContainer = document.getElementById('canvasserTracking');
+            if (!trackingContainer) return;
+
+            trackingContainer.innerHTML = '';
+            
+            canvassers.forEach(canvasser => {
+                const card = document.createElement('div');
+                card.className = `canvasser-tracker ${canvasser.status}`;
+                
+                const lastUpdate = new Date(canvasser.lastUpdate);
+                const timeDiff = Math.round((new Date() - lastUpdate) / 1000 / 60); // minutes
+                
+                card.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <strong>${canvasser.name}</strong>
+                            <span class="badge bg-${canvasser.status === 'active' ? 'success' : 'danger'} ms-2">${canvasser.status}</span>
+                        </div>
+                        <small class="text-muted">${timeDiff}m ago</small>
+                    </div>
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <div class="small">${canvasser.todayVisits}</div>
+                            <small class="text-muted">Visits</small>
+                        </div>
+                        <div class="col-4">
+                            <div class="small">${canvasser.assignedVoters.length}</div>
+                            <small class="text-muted">Assigned</small>
+                        </div>
+                        <div class="col-4">
+                            <div class="small">${canvasser.timeAtLocation}s</div>
+                            <small class="text-muted">At Location</small>
+                        </div>
+                    </div>
+                `;
+                
+                trackingContainer.appendChild(card);
+            });
+            
+            // Update active worker count
+            const activeCount = canvassers.filter(c => c.status === 'active').length;
+            document.getElementById('activeWorkersCount').textContent = activeCount;
+            document.getElementById('activeCanvassers').textContent = activeCount;
+        }
+
+        function generateSummary() {
+            const summaryContent = document.getElementById('summaryContent');
+            if (!summaryContent) return;
+
+            const totalVoters = votersData.length;
+            const visitedVoters = votersData.filter(v => v.visited).length;
+            const completionRate = totalVoters > 0 ? Math.round((visitedVoters / totalVoters) * 100) : 0;
+            
+            // Party breakdown of visited voters
+            const partyBreakdown = {};
+            votersData.filter(v => v.visited).forEach(v => {
+                partyBreakdown[v.party] = (partyBreakdown[v.party] || 0) + 1;
+            });
+
+            // Support level breakdown
+            const supportBreakdown = {};
+            votersData.filter(v => v.visited && v.supportLevel).forEach(v => {
+                supportBreakdown[v.supportLevel] = (supportBreakdown[v.supportLevel] || 0) + 1;
+            });
+
+            summaryContent.innerHTML = `
+                <div class="mb-3">
+                    <h6>Overall Progress</h6>
+                    <div class="progress mb-2">
+                        <div class="progress-bar" style="width: ${completionRate}%">${completionRate}%</div>
+                    </div>
+                    <small>${visitedVoters} of ${totalVoters} voters contacted</small>
+                </div>
+
+                <div class="mb-3">
+                    <h6>Party Contacted</h6>
+                    ${Object.entries(partyBreakdown).map(([party, count]) => `
+                        <div class="d-flex justify-content-between">
+                            <span>${party}:</span>
+                            <span>${count}</span>
+                        </div>
+                    `).join('')}
+                </div>
+
+                ${Object.keys(supportBreakdown).length > 0 ? `
+                    <div class="mb-3">
+                        <h6>Support Levels</h6>
+                        ${Object.entries(supportBreakdown).map(([level, count]) => `
+                            <div class="d-flex justify-content-between">
+                                <span>${level.replace('-', ' ')}:</span>
+                                <span>${count}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                ` : ''}
+
+                <div class="text-muted">
+                    <small>Last updated: ${new Date().toLocaleString()}</small>
+                </div>
+            `;
+
+            // Update real-time stats
+            document.getElementById('completionRate').textContent = completionRate + '%';
+            
+            const hourlyRate = visitedVoters; // Simplified for demo
+            document.getElementById('hourlyRate').textContent = hourlyRate;
+        }
+
+        // Additional helper functions would go here...
+        // (Location tracking, messaging, exports, etc.)
 
         // Enhanced notification function with timeout
         function showNotification(message, type = 'success', timeout = 3000) {
@@ -1644,29 +2179,6 @@
             
             // Try requesting permission again
             requestLocationPermission();
-        }
-
-        // Create demo assignments for testing
-        function createDemoAssignments() {
-            // Assign ALL voters to current user for testing (not just 50)
-            const unassignedVoters = votersData.filter(v => !v.assignedTo);
-            
-            unassignedVoters.forEach(voter => {
-                voter.assignedTo = currentUserId;
-            });
-            
-            // Update worker's assigned list
-            const currentWorker = canvassers.find(w => w.id === currentUserId);
-            if (currentWorker) {
-                currentWorker.assignedVoters = unassignedVoters.map(v => v.id);
-            }
-            
-            updateFieldAssignmentInfo();
-            
-            // Show assigned voters on map by default
-            applyFilters();
-            
-            showNotification(`${unassignedVoters.length} voters assigned for demo purposes`, 'info');
         }
 
         // ========================== ENHANCED LOCATION SERVICES ==========================
@@ -1834,8 +2346,20 @@
         }
 
         function checkProximityToCurrentVoter() {
-            if (!currentVoter || !canvasserLocation) {
+            if (!currentVoter) {
                 locationValidationStatus = false;
+                updateFormValidation();
+                return;
+            }
+
+            // For demo purposes, if no GPS location, allow form completion
+            if (!canvasserLocation) {
+                locationValidationStatus = true;
+                const proximityAlert = document.getElementById('proximityAlert');
+                const proximityMessage = document.getElementById('proximityMessage');
+                proximityAlert.className = 'proximity-good';
+                proximityAlert.style.display = 'block';
+                proximityMessage.textContent = `Demo mode: Form enabled for ${currentVoter.name}. GPS location not required.`;
                 updateFormValidation();
                 return;
             }
@@ -1849,7 +2373,10 @@
             const proximityAlert = document.getElementById('proximityAlert');
             const proximityMessage = document.getElementById('proximityMessage');
 
-            if (distance <= PROXIMITY_THRESHOLD) {
+            // More lenient threshold for demo - 2000 feet instead of 1000
+            const DEMO_PROXIMITY_THRESHOLD = 610; // ~2000 feet in meters
+
+            if (distance <= DEMO_PROXIMITY_THRESHOLD) {
                 // Within proximity - enable form
                 locationValidationStatus = true;
                 proximityAlert.className = 'proximity-good';
@@ -1860,11 +2387,16 @@
                 logTimeAtLocation(currentVoter, distance);
                 
             } else {
-                // Outside proximity - disable form
+                // Still too far, but offer manual override for demo
                 locationValidationStatus = false;
                 proximityAlert.className = 'proximity-warning';
                 proximityAlert.style.display = 'block';
-                proximityMessage.textContent = `You are ${Math.round(distanceInFeet)}ft from ${currentVoter.name}'s address. Move within 1000ft to enable form.`;
+                proximityMessage.innerHTML = `
+                    You are ${Math.round(distanceInFeet)}ft from ${currentVoter.name}'s address. 
+                    <button class="btn btn-sm btn-warning mt-1" onclick="enableFormManually()">
+                        <i class="fas fa-unlock"></i> Enable Form (Demo Override)
+                    </button>
+                `;
             }
 
             updateFormValidation();
@@ -1885,6 +2417,19 @@
             timeInCurrentArea++;
         }
 
+        // Manual form enabler for demo purposes
+        function enableFormManually() {
+            locationValidationStatus = true;
+            const proximityAlert = document.getElementById('proximityAlert');
+            const proximityMessage = document.getElementById('proximityMessage');
+            
+            proximityAlert.className = 'proximity-good';
+            proximityMessage.textContent = `Form manually enabled for demo purposes. You can now complete the visit for ${currentVoter.name}.`;
+            
+            updateFormValidation();
+            showNotification('Form enabled manually for demo', 'success');
+        }
+
         function updateFormValidation() {
             const submitBtn = document.getElementById('submitBtn');
             const locationValidation = document.getElementById('locationValidation');
@@ -1892,10 +2437,12 @@
             if (locationValidationStatus && currentVoter) {
                 submitBtn.disabled = false;
                 submitBtn.className = 'btn btn-success w-100';
+                submitBtn.innerHTML = '<i class="fas fa-save"></i> Complete Visit';
                 locationValidation.style.display = 'none';
             } else {
                 submitBtn.disabled = true;
                 submitBtn.className = 'btn btn-secondary w-100';
+                submitBtn.innerHTML = '<i class="fas fa-lock"></i> Complete Visit (Location Required)';
                 if (currentVoter) {
                     locationValidation.style.display = 'block';
                 }
@@ -1953,7 +2500,7 @@
                         <strong>${entry.timestamp.toLocaleTimeString()}</strong><br>
                         <small>Action: ${entry.action || 'Location update'}</small><br>
                         ${entry.voterName ? `<small>Target: ${entry.voterName} (${Math.round(entry.distance || 0)}m away)</small><br>` : ''}
-                        <small>Coords: ${entry.lat.toFixed(6)}, ${entry.lng.toFixed(6)}</small><br>
+                        <small>Coords: ${entry.lat?.toFixed(6) || 'N/A'}, ${entry.lng?.toFixed(6) || 'N/A'}</small><br>
                         <small>Accuracy: ${Math.round(entry.accuracy || currentAccuracy || 0)}m</small>
                     </div>
                 `).join('');
@@ -1978,7 +2525,7 @@
             const kmlHeader = `<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2">
 <Document>
-<n>Canvassing Path - ${new Date().toLocaleDateString()}</n>
+<name>Canvassing Path - ${new Date().toLocaleDateString()}</name>
 <description>Door-to-door canvassing route and locations</description>
 
 <Style id="pathStyle">
@@ -1999,7 +2546,7 @@
 </Style>
 
 <Placemark>
-<n>Canvassing Path</n>
+<name>Canvassing Path</name>
 <styleUrl>#pathStyle</styleUrl>
 <LineString>
 <coordinates>`;
@@ -2014,14 +2561,14 @@
             const visitedVoters = votersData.filter(v => v.visited && v.visitedAt);
             const voterPlacemarks = visitedVoters.map(voter => `
 <Placemark>
-<n>${voter.name}</n>
+<name>${voter.name}</name>
 <description>
 Address: ${voter.address}
 Party: ${voter.party}
 Visited: ${new Date(voter.visitedAt).toLocaleString()}
 Present: ${voter.present ? 'Yes' : 'No'}
 Will Vote: ${voter.willVote ? 'Yes' : 'No'}
-Notes: ${voter.notes}
+Notes: ${voter.notes || 'No notes'}
 </description>
 <styleUrl>#voterStyle</styleUrl>
 <Point>
@@ -2073,92 +2620,590 @@ ${voterPlacemarks}
             }
         }
 
-        // Dashboard switching
-        function switchToField() {
-            document.body.className = 'field-dashboard';
-            document.getElementById('fieldBtn').className = 'btn btn-sm btn-success';
-            document.getElementById('adminBtn').className = 'btn btn-sm btn-outline-primary';
-            isDashboardField = true;
-            
-            // Reinitialize map for field view
-            setTimeout(() => {
-                map.invalidateSize();
-                if (canvasserLocation) {
-                    map.setView([canvasserLocation.lat, canvasserLocation.lng], 16);
+        // Auto-save functionality
+        let autoSaveInterval;
+        
+        function startAutoSave() {
+            // Auto-save every 5 minutes while location tracking is active
+            autoSaveInterval = setInterval(() => {
+                if (isLocationSharingActive) {
+                    saveProgress();
+                    showNotification('Progress auto-saved', 'info', 2000);
                 }
-            }, 100);
+            }, 5 * 60 * 1000); // 5 minutes
         }
 
-        function switchToAdmin() {
-            document.body.className = 'admin-dashboard';
-            document.getElementById('adminBtn').className = 'btn btn-sm btn-success';
-            document.getElementById('fieldBtn').className = 'btn btn-sm btn-outline-primary';
-            isDashboardField = false;
+        function stopAutoSave() {
+            if (autoSaveInterval) {
+                clearInterval(autoSaveInterval);
+                autoSaveInterval = null;
+            }
+        }
+
+        // Download Progress Report (separate from Complete Turf)
+        function downloadProgressReport() {
+            const visitedVoters = votersData.filter(v => v.visited && v.assignedTo === currentUserId);
+            const assignedVoters = votersData.filter(v => v.assignedTo === currentUserId);
             
-            // Reinitialize map for admin view
-            setTimeout(() => {
-                map.invalidateSize();
-                if (filteredVoters.length > 0) {
-                    const group = new L.featureGroup(Object.values(markers));
-                    map.fitBounds(group.getBounds().pad(0.1));
+            if (visitedVoters.length === 0) {
+                showNotification('No visits completed yet. Complete some visits to generate a progress report.', 'warning');
+                return;
+            }
+
+            showNotification('Generating progress report...', 'info');
+
+            try {
+                // Generate both PDF and CSV for current progress
+                generateProgressPDF(visitedVoters, assignedVoters);
+                generateProgressCSV(visitedVoters, assignedVoters);
+                
+            } catch (error) {
+                console.error('Error generating progress report:', error);
+                showNotification('Error generating progress report. Check console for details.', 'error');
+            }
+        }
+
+        function generateProgressPDF(visitedVoters, assignedVoters) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Title
+            doc.setFontSize(20);
+            doc.setTextColor(40, 40, 40);
+            doc.text('Canvassing Progress Report', 20, 20);
+            
+            // Progress Summary
+            doc.setFontSize(12);
+            doc.setTextColor(80, 80, 80);
+            doc.text(`Generated: ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()}`, 20, 35);
+            doc.text(`Progress: ${visitedVoters.length} of ${assignedVoters.length} assigned voters (${Math.round((visitedVoters.length/assignedVoters.length)*100)}%)`, 20, 45);
+            doc.text(`Remaining: ${assignedVoters.length - visitedVoters.length} voters`, 20, 55);
+            
+            if (startTrackingTime) {
+                const totalTime = Math.round((new Date() - startTrackingTime) / 60000);
+                doc.text(`Time Active: ${totalTime} minutes`, 20, 65);
+            }
+            
+            // Save progress PDF
+            const filename = `canvassing-progress-${new Date().toISOString().split('T')[0]}.pdf`;
+            doc.save(filename);
+        }
+
+        function generateProgressCSV(visitedVoters, assignedVoters) {
+            // Generate detailed CSV for current progress
+            const headers = [
+                'Status', 'Voter ID', 'Name', 'Address', 'Party', 'Dem Score', 'Precinct',
+                'Present', 'Will Vote', 'Visit Again', 'Support Level', 'Notes',
+                'Time Spent (seconds)', 'Visit Date', 'Visit Time'
+            ];
+            
+            const rows = [headers.join(',')];
+            
+            // Add completed visits
+            visitedVoters.forEach(voter => {
+                const row = [
+                    'COMPLETED',
+                    voter.id,
+                    `"${voter.name}"`,
+                    `"${voter.address}"`,
+                    voter.party,
+                    voter.demScore,
+                    voter.precinct,
+                    voter.present === true ? 'Yes' : (voter.present === false ? 'No' : 'N/A'),
+                    voter.willVote === true ? 'Yes' : (voter.willVote === false ? 'No' : 'N/A'),
+                    voter.visitAgain === true ? 'Yes' : (voter.visitAgain === false ? 'No' : 'N/A'),
+                    voter.supportLevel || 'N/A',
+                    `"${voter.notes || ''}"`,
+                    voter.timeSpentSeconds || 0,
+                    voter.visitedAt ? new Date(voter.visitedAt).toLocaleDateString() : '',
+                    voter.visitedAt ? new Date(voter.visitedAt).toLocaleTimeString() : ''
+                ];
+                rows.push(row.join(','));
+            });
+            
+            // Add pending visits
+            const pendingVoters = assignedVoters.filter(v => !v.visited);
+            pendingVoters.forEach(voter => {
+                const row = [
+                    'PENDING',
+                    voter.id,
+                    `"${voter.name}"`,
+                    `"${voter.address}"`,
+                    voter.party,
+                    voter.demScore,
+                    voter.precinct,
+                    '', '', '', '', '', '', '', ''
+                ];
+                rows.push(row.join(','));
+            });
+            
+            const csvData = rows.join('\n');
+            const filename = `canvassing-progress-${new Date().toISOString().split('T')[0]}.csv`;
+            downloadCSV(csvData, filename);
+            
+            showNotification(`Progress report generated! ${visitedVoters.length}/${assignedVoters.length} visits completed.`, 'success');
+        }
+
+        function downloadCSV(csvData, filename) {
+            const blob = new Blob([csvData], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            if (link.download !== undefined) {
+                const url = URL.createObjectURL(blob);
+                link.setAttribute('href', url);
+                link.setAttribute('download', filename);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+        }
+
+        // Export raw progress data as JSON
+        function exportProgressData() {
+            try {
+                const progressData = {
+                    timestamp: new Date().toISOString(),
+                    votersData: votersData,
+                    visitLog: visitLog,
+                    canvassers: canvassers,
+                    currentUserId: currentUserId,
+                    locationPath: locationPath,
+                    locationLog: locationLog,
+                    totalPathDistance: totalPathDistance,
+                    startTrackingTime: startTrackingTime,
+                    summary: {
+                        totalAssigned: votersData.filter(v => v.assignedTo === currentUserId).length,
+                        totalCompleted: votersData.filter(v => v.visited && v.assignedTo === currentUserId).length,
+                        completionRate: Math.round((votersData.filter(v => v.visited && v.assignedTo === currentUserId).length / votersData.filter(v => v.assignedTo === currentUserId).length) * 100)
+                    },
+                    version: '1.0'
+                };
+                
+                const jsonData = JSON.stringify(progressData, null, 2);
+                const filename = `canvassing-backup-${new Date().toISOString().split('T')[0]}.json`;
+                downloadFile(jsonData, filename, 'application/json');
+                
+                showNotification('Progress data exported as JSON backup file.', 'success');
+                
+            } catch (error) {
+                console.error('Error exporting progress data:', error);
+                showNotification('Error exporting progress data.', 'error');
+            }
+        }
+
+        // Field filter functions
+        function applyFieldFilters() {
+            // Get values from field filter modal
+            const filters = {
+                city: document.getElementById('fieldCityFilter')?.value || '',
+                zip: document.getElementById('fieldZipFilter')?.value || '',
+                precinct: document.getElementById('fieldPrecinctFilter')?.value || '',
+                subdivision: document.getElementById('fieldSubdivisionFilter')?.value || '',
+                party: document.getElementById('fieldPartyFilter')?.value || '',
+                status: document.getElementById('fieldStatusFilter')?.value || '',
+                demScore: document.getElementById('fieldDemScoreFilter')?.value || '',
+                age: document.getElementById('fieldAgeFilter')?.value || '',
+                race: document.getElementById('fieldRaceFilter')?.value || '',
+                sex: document.getElementById('fieldSexFilter')?.value || '',
+                street: document.getElementById('fieldStreetFilter')?.value || '',
+                voting: document.getElementById('fieldVotingFilter')?.value || ''
+            };
+
+            // Filter assigned voters only
+            const assignedVoters = votersData.filter(v => v.assignedTo === currentUserId);
+            filteredVoters = assignedVoters.filter(voter => {
+                if (filters.city && voter.city !== filters.city) return false;
+                if (filters.zip && voter.zip !== filters.zip) return false;
+                if (filters.precinct && voter.precinct !== filters.precinct) return false;
+                if (filters.subdivision && voter.subdivision !== filters.subdivision) return false;
+                if (filters.party && voter.party !== filters.party) return false;
+                if (filters.status === 'visited' && !voter.visited) return false;
+                if (filters.status === 'not-visited' && voter.visited) return false;
+                if (filters.race && voter.race !== filters.race) return false;
+                if (filters.sex && voter.sex !== filters.sex) return false;
+                if (filters.street && voter.streetName !== filters.street) return false;
+                
+                if (filters.demScore) {
+                    if (filters.demScore === 'high' && voter.demScore < 70) return false;
+                    if (filters.demScore === 'medium' && (voter.demScore < 40 || voter.demScore >= 70)) return false;
+                    if (filters.demScore === 'low' && voter.demScore >= 40) return false;
                 }
-            }, 100);
+                
+                if (filters.age) {
+                    if (filters.age === 'young' && voter.age > 35) return false;
+                    if (filters.age === 'middle' && (voter.age < 36 || voter.age > 55)) return false;
+                    if (filters.age === 'senior' && voter.age < 56) return false;
+                }
+
+                if (filters.voting) {
+                    if (filters.voting !== voter.votingFrequency) return false;
+                }
+                
+                return true;
+            });
+
+            updateMap();
+            updateVoterList();
+            updateCounts();
             
-            updateCanvasserTracking();
-            generateSummary();
+            showNotification(`${filteredVoters.length} voters match your filters`, 'info');
         }
 
-        // Initialize Leaflet map
-        function initializeMap() {
-            map = L.map('map').setView([33.17854842488629, -96.78402904191564], 13);
+        function clearFieldFilters() {
+            const filterIds = [
+                'fieldCityFilter', 'fieldZipFilter', 'fieldPrecinctFilter', 'fieldSubdivisionFilter',
+                'fieldPartyFilter', 'fieldStatusFilter', 'fieldDemScoreFilter', 'fieldAgeFilter',
+                'fieldRaceFilter', 'fieldSexFilter', 'fieldStreetFilter', 'fieldVotingFilter'
+            ];
             
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '© OpenStreetMap contributors'
-            }).addTo(map);
+            filterIds.forEach(id => {
+                const element = document.getElementById(id);
+                if (element) element.value = '';
+            });
         }
 
-        // Generate demo voter data within 1 mile radius with realistic geographic clustering
-        function generateDemoData() {
-            votersData = [];
-            filteredVoters = [];
-            markers = {};
+        // Modal voter list functions
+        function applyModalFilters() {
+            const partyFilter = document.getElementById('modalPartyFilter')?.value || '';
+            const statusFilter = document.getElementById('modalStatusFilter')?.value || '';
             
-            const centerLat = 33.17854842488629;
-            const centerLng = -96.78402904191564;
-            const maxDistanceKm = 1.609; // 1 mile in km
-            
-            // Geographic hierarchy: City > Zip > Precinct > Subdivision > Street Name > Address
-            const cities = ['Frisco', 'Plano', 'McKinney'];
-            
-            const geographicData = {
-                'Frisco': {
-                    zips: {
-                        '75034': {
-                            precincts: {
-                                'P001': {
-                                    subdivisions: ['Stonebriar', 'Preston Creek', 'Meadows at Frisco'],
-                                    center: { lat: 33.17854, lng: -96.78402 }
-                                },
-                                'P002': {
-                                    subdivisions: ['Willow Park', 'Chapel Creek', 'Preston Ridge'],
-                                    center: { lat: 33.18200, lng: -96.78800 }
+            const assignedVoters = votersData.filter(v => v.assignedTo === currentUserId);
+            let modalFilteredVoters = assignedVoters;
+
+            if (partyFilter) {
+                modalFilteredVoters = modalFilteredVoters.filter(v => v.party === partyFilter);
+            }
+
+            if (statusFilter === 'visited') {
+                modalFilteredVoters = modalFilteredVoters.filter(v => v.visited);
+            } else if (statusFilter === 'not-visited') {
+                modalFilteredVoters = modalFilteredVoters.filter(v => !v.visited);
+            }
+
+            updateModalVoterList(modalFilteredVoters);
+            updateModalStats(assignedVoters);
+        }
+
+        function updateModalVoterList(voters = null) {
+            const modalVoterList = document.getElementById('modalVoterList');
+            if (!modalVoterList) return;
+
+            const votersToShow = voters || votersData.filter(v => v.assignedTo === currentUserId);
+            modalVoterList.innerHTML = '';
+
+            votersToShow.forEach(voter => {
+                const card = document.createElement('div');
+                card.className = `card voter-card party-${voter.party.toLowerCase()} ${voter.visited ? 'visited' : ''}`;
+                card.onclick = () => {
+                    selectVoter(voter);
+                    // Close modal
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('voterListModal'));
+                    if (modal) modal.hide();
+                };
+                
+                card.innerHTML = `
+                    <div class="card-body p-2">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <strong>${voter.name}</strong><br>
+                                <small>${voter.address}</small><br>
+                                <small class="text-muted">${voter.party} | Score: ${voter.demScore}</small>
+                            </div>
+                            <div class="text-end">
+                                ${voter.visited ? 
+                                    '<span class="badge bg-success status-badge">Completed</span>' : 
+                                    '<span class="badge bg-secondary status-badge">Pending</span>'
                                 }
-                            }
-                        },
-                        '75035': {
-                            precincts: {
-                                'P003': {
-                                    subdivisions: ['Centennial', 'Lakes of Frisco', 'Starwood'],
-                                    center: { lat: 33.17400, lng: -96.77900 }
-                                }
-                            }
-                        }
-                    }
-                },
-                'Plano': {
-                    zips: {
-                        '75023': {
-                            precincts: {
-                                'P004': {
-                                    subdivisions: ['Willow Bend', 'Gleneagles', 'West Plano'],
-                                    center: { lat: 
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                modalVoterList.appendChild(card);
+            });
+        }
+
+        function updateModalStats(assignedVoters = null) {
+            const voters = assignedVoters || votersData.filter(v => v.assignedTo === currentUserId);
+            const completedVoters = voters.filter(v => v.visited);
+            const pendingVoters = voters.filter(v => !v.visited);
+
+            document.getElementById('modalAssignedCount').textContent = voters.length;
+            document.getElementById('modalCompletedCount').textContent = completedVoters.length;
+            document.getElementById('modalPendingCount').textContent = pendingVoters.length;
+        }
+
+        // Update progress modal stats
+        function updateProgressModalStats() {
+            const assignedVoters = votersData.filter(v => v.assignedTo === currentUserId);
+            const completedVoters = assignedVoters.filter(v => v.visited);
+            const progressPercent = assignedVoters.length > 0 ? Math.round((completedVoters.length / assignedVoters.length) * 100) : 0;
+            
+            document.getElementById('progressModalAssigned').textContent = assignedVoters.length;
+            document.getElementById('progressModalCompleted').textContent = completedVoters.length;
+            document.getElementById('progressModalPercent').textContent = progressPercent + '%';
+            
+            // Show saved progress info if exists
+            const savedProgressInfo = document.getElementById('savedProgressInfo');
+            const lastSavedTime = document.getElementById('lastSavedTime');
+            
+            if (hasSavedProgress()) {
+                const savedData = JSON.parse(localStorage.getItem('canvassing_progress'));
+                const savedTime = new Date(savedData.timestamp);
+                lastSavedTime.textContent = savedTime.toLocaleDateString() + ' ' + savedTime.toLocaleTimeString();
+                savedProgressInfo.style.display = 'block';
+            } else {
+                savedProgressInfo.style.display = 'none';
+            }
+        }
+
+        // Admin functions
+        function assignVotersToWorkers() {
+            const totalToAssign = parseInt(document.getElementById('totalToAssign')?.value) || 1000;
+            const activeWorkers = parseInt(document.getElementById('activeWorkers')?.value) || 10;
+            const perWorker = Math.floor(totalToAssign / activeWorkers);
+            
+            document.getElementById('perWorkerCount').textContent = perWorker;
+            
+            showNotification(`Would assign ${perWorker} voters to each of ${activeWorkers} workers`, 'info');
+        }
+
+        function sendMessage() {
+            const target = document.getElementById('messageTarget')?.value;
+            const text = document.getElementById('messageText')?.value;
+            
+            if (!text.trim()) {
+                showNotification('Please enter a message', 'warning');
+                return;
+            }
+            
+            const message = {
+                id: Date.now(),
+                from: 'Admin',
+                to: target === 'all' ? 'All Workers' : 'Demo User',
+                text: text,
+                timestamp: new Date(),
+                read: false
+            };
+            
+            messageLog.push(message);
+            updateMessageLog();
+            
+            // Clear form
+            document.getElementById('messageText').value = '';
+            
+            showNotification('Message sent!', 'success');
+        }
+
+        function updateMessageLog() {
+            const messageLogContainer = document.getElementById('messageLog');
+            if (!messageLogContainer) return;
+            
+            if (messageLog.length === 0) {
+                messageLogContainer.innerHTML = '<p class="text-muted">No messages sent yet.</p>';
+                return;
+            }
+            
+            messageLogContainer.innerHTML = messageLog.slice(-10).reverse().map(msg => `
+                <div class="border-bottom pb-2 mb-2">
+                    <div class="d-flex justify-content-between">
+                        <strong>To: ${msg.to}</strong>
+                        <small class="text-muted">${msg.timestamp.toLocaleTimeString()}</small>
+                    </div>
+                    <div class="small">${msg.text}</div>
+                </div>
+            `).join('');
+        }
+
+        function clearMessageLog() {
+            messageLog = [];
+            updateMessageLog();
+            showNotification('Message log cleared', 'info');
+        }
+
+        function generateWorkerReport() {
+            const workerId = document.getElementById('workerSelect')?.value;
+            const reportContainer = document.getElementById('workerReport');
+            
+            if (!workerId || !reportContainer) return;
+            
+            const worker = canvassers.find(w => w.id == workerId);
+            if (!worker) return;
+            
+            const workerVisits = votersData.filter(v => v.visited && v.assignedTo == workerId);
+            const workerAssigned = votersData.filter(v => v.assignedTo == workerId);
+            
+            reportContainer.innerHTML = `
+                <div class="mb-3">
+                    <h6>${worker.name} Performance</h6>
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <div class="h6 text-primary">${workerAssigned.length}</div>
+                            <small>Assigned</small>
+                        </div>
+                        <div class="col-4">
+                            <div class="h6 text-success">${workerVisits.length}</div>
+                            <small>Completed</small>
+                        </div>
+                        <div class="col-4">
+                            <div class="h6 text-info">${Math.round((workerVisits.length/workerAssigned.length)*100)}%</div>
+                            <small>Rate</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="small text-muted">
+                    Status: ${worker.status}<br>
+                    Last Update: ${new Date(worker.lastUpdate).toLocaleString()}
+                </div>
+            `;
+        }
+
+        function exportToGoogleSheets() {
+            showNotification('Export to Google Sheets would be implemented with API integration', 'info');
+        }
+
+        // Complete Turf - Final submission
+        function completeTurf() {
+            const assignedVoters = votersData.filter(v => v.assignedTo === currentUserId);
+            const completedVoters = assignedVoters.filter(v => v.visited);
+            
+            if (completedVoters.length === 0) {
+                showNotification('No visits completed yet. You must complete at least one visit before finishing your turf.', 'warning');
+                return;
+            }
+            
+            const completionRate = Math.round((completedVoters.length / assignedVoters.length) * 100);
+            
+            if (completionRate < 80) {
+                if (!confirm(`You have only completed ${completionRate}% of your assigned voters. Are you sure you want to finish your turf assignment?`)) {
+                    return;
+                }
+            }
+            
+            showNotification('Generating final canvassing report...', 'info');
+            
+            try {
+                // Generate comprehensive final report
+                generateFinalReport(completedVoters, assignedVoters);
+                
+                // Mark turf as complete
+                const canvasser = canvassers.find(c => c.id === currentUserId);
+                if (canvasser) {
+                    canvasser.status = 'completed';
+                    canvasser.completedAt = new Date();
+                }
+                
+                showNotification(`Turf completed! ${completedVoters.length}/${assignedVoters.length} voters contacted (${completionRate}%)`, 'success');
+                
+            } catch (error) {
+                console.error('Error completing turf:', error);
+                showNotification('Error generating final report. Progress has been saved.', 'error');
+            }
+        }
+
+        function generateFinalReport(completedVoters, assignedVoters) {
+            // Generate both PDF and CSV for final report
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Title page
+            doc.setFontSize(24);
+            doc.setTextColor(40, 40, 40);
+            doc.text('Final Canvassing Report', 20, 30);
+            
+            doc.setFontSize(14);
+            doc.text(`Canvasser: Demo User`, 20, 50);
+            doc.text(`Date: ${new Date().toLocaleDateString()}`, 20, 65);
+            doc.text(`Completion Rate: ${Math.round((completedVoters.length/assignedVoters.length)*100)}%`, 20, 80);
+            doc.text(`Total Contacts: ${completedVoters.length} of ${assignedVoters.length} assigned`, 20, 95);
+            
+            if (startTrackingTime) {
+                const totalTime = Math.round((new Date() - startTrackingTime) / 60000);
+                doc.text(`Time in Field: ${totalTime} minutes`, 20, 110);
+                doc.text(`Distance Traveled: ${totalPathDistance.toFixed(2)} km`, 20, 125);
+            }
+            
+            // Support level summary
+            const supportBreakdown = {};
+            completedVoters.forEach(voter => {
+                const level = voter.supportLevel || 'No Response';
+                supportBreakdown[level] = (supportBreakdown[level] || 0) + 1;
+            });
+            
+            doc.setFontSize(16);
+            doc.text('Support Level Summary', 20, 150);
+            doc.setFontSize(12);
+            let yPos = 165;
+            Object.entries(supportBreakdown).forEach(([level, count]) => {
+                doc.text(`${level}: ${count} voters`, 30, yPos);
+                yPos += 15;
+            });
+            
+            // Voting intention summary
+            const willVoteYes = completedVoters.filter(v => v.willVote === true).length;
+            const willVoteNo = completedVoters.filter(v => v.willVote === false).length;
+            const willVoteUndecided = completedVoters.length - willVoteYes - willVoteNo;
+            
+            doc.text('Voting Intention Summary', 20, yPos + 20);
+            doc.text(`Will Vote: ${willVoteYes}`, 30, yPos + 35);
+            doc.text(`Will Not Vote: ${willVoteNo}`, 30, yPos + 50);
+            doc.text(`Undecided/No Response: ${willVoteUndecided}`, 30, yPos + 65);
+            
+            // Save final PDF
+            const filename = `final-canvassing-report-${new Date().toISOString().split('T')[0]}.pdf`;
+            doc.save(filename);
+            
+            // Also generate detailed CSV
+            generateProgressCSV(completedVoters, assignedVoters);
+        }
+
+        // Additional helper functions
+        function getDirections() {
+            if (!currentVoter) {
+                showNotification('No voter selected', 'warning');
+                return;
+            }
+            
+            const url = `https://www.google.com/maps/dir/?api=1&destination=${currentVoter.lat},${currentVoter.lng}`;
+            window.open(url, '_blank');
+        }
+
+        function markNotHome() {
+            if (!currentVoter) {
+                showNotification('No voter selected', 'warning');
+                return;
+            }
+            
+            // Simplified "not home" marking
+            document.getElementById('presentNo').checked = true;
+            showNotification(`Marked ${currentVoter.name} as "Not Present"`, 'info');
+        }
+
+        function dismissMessage() {
+            document.getElementById('messagesPanel').style.display = 'none';
+        }
+
+        // Event listener for modal shows to update content
+        document.addEventListener('shown.bs.modal', function(e) {
+            if (e.target.id === 'voterListModal') {
+                updateModalVoterList();
+                updateModalStats();
+            } else if (e.target.id === 'progressModal') {
+                updateProgressModalStats();
+            }
+        });
+
+        // Update time display
+        setInterval(() => {
+            if (isLocationSharingActive) {
+                const timeEl = document.getElementById('timeInArea');
+                if (timeEl) {
+                    timeInCurrentArea++;
+                    timeEl.textContent = timeInCurrentArea;
+                }
+            }
+        }, 1000);
+
+    </script>
+</body>
+</html>
